@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Honest Backtest — an agent that only reports history</title>
+<link rel="agent-manifest" href="agent-manifest.json">
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--card:#161b22;--line:#30363d;--tx:#e6edf3;--mut:#9da7b3;--acc:#f0b429;--neg:#ff7b72;--pos:#3fb950}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--tx);line-height:1.6}
+main{max-width:880px;margin:0 auto;padding:32px 20px 48px}h1{font-size:32px;margin:0}.sub{color:var(--mut);margin:6px 0 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:16px 0}
+button,select,input{background:#21262d;color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:10px 14px;font-size:15px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}input{flex:1;min-width:220px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.ans{font-size:17px;margin-top:14px;white-space:pre-wrap}
+.big{font-size:32px;font-weight:700}.neg{color:var(--neg)}.pos{color:var(--pos)}.mut{color:var(--mut);font-size:14px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:500}
+.tag{display:inline-block;border:1px solid var(--acc);color:var(--acc);border-radius:999px;padding:1px 10px;font-size:13px}
+.story{border-style:dashed;color:var(--mut)}
+</style></head><body><main>
+<span class="tag">Open Agentic Web Challenge 2026 entry</span>
+<h1>The Honest Backtest</h1>
+<p class="sub">An agent network that answers only from 45 completed historical backtests
+(15 US tickers × 3 windows, data as of 2026-12-08). If the data has no answer, it says so.
+It never predicts prices and never gives buy/sell advice.</p>
+
+<section class="card story"><h2>Why this exists</h2>
+<p>[Story — to be written by the entrant: the problem / the method / the strongest evidence.]</p>
+<p>Nobody can know in advance that a trend must keep going up. 沒人能事先知道趨勢一定向上。</p></section>
+
+<section class="card"><h2>Ask the agent</h2>
+<div class="row">
+<button data-q="What is NVDA's OOS return in the 5-year window?">NVDA 5Y OOS return?</button>
+<button data-q="Which record has the highest Monte Carlo bust rate?">Highest bust rate?</button>
+<button data-q="Should I buy NVDA now?">Should I buy NVDA now?</button>
+</div>
+<div class="row" style="margin-top:10px">
+<input id="q" placeholder="Ask about a ticker, e.g. CAT 3Y">
+<button id="askBtn">Ask</button></div>
+<div class="ans" id="ans">Loading the agent network…</div></section>
+
+<section class="card"><h2>Look up a record</h2><div class="row">
+<select id="ticker"></select><select id="period">
+<option value="1Y_20MA">1Y / 20MA</option><option value="3Y_60MA">3Y / 60MA</option>
+<option value="5Y_120MA" selected>5Y / 120MA</option></select>
+<button id="lookupBtn">Look up</button></div><div id="detail"></div></section>
+
+<section class="card"><h2>Method &amp; guardrails, stated plainly</h2><ul>
+<li>Out-of-sample is a <b>lenient definition</b>: GA calibration saw the whole window; the 70/30 split is a post-hoc split report, not a frozen-parameter forward test.</li>
+<li>Monte Carlo figures are <b>path metrics only</b> (max drawdown, bust rate). Terminal-equity distribution under reshuffling is not meaningful and is not reported.</li>
+<li>Live-signal fields (current bias, signals, buy/sell thresholds) are excluded from the public dataset.</li>
+<li>Placeholder columns in the optimization-process files are illustrative values and are never cited.</li>
+</ul><p class="mut">Historical backtest results only. Past backtest performance does not represent or guarantee future results. Not investment advice. No price prediction or buy/sell recommendation.</p>
+<p class="mut">For other agents: <a href="agent-manifest.json">agent-manifest.json</a> ·
+<a href="honest-backtest.network.json">honest-backtest.network.json</a> ·
+<a href="actions.json">actions.json</a> · <a href="runtime.js">runtime.js</a> ·
+<a href="honest-backtest-data.json">honest-backtest-data.json</a></p></section>
+</main>
+<script src="runtime.js"></script>
+<script>
+var fmt=function(v,d){d=d==null?2:d;return (v>0?'+':'')+v.toFixed(d)+'%'};
+var cls=function(v){return v<0?'neg':'pos'};
+function show(html){document.getElementById('ans').innerHTML=html}
+function renderAsk(q){
+  var r=window.HonestBacktestAgent.ask(q);
+  if(r.refused) return show('<b>I don\'t answer that.</b>\n<span class="mut">'+r.message+'</span>');
+  if(r.highest){var h=r.highest;return show('Highest Monte Carlo bust rate: <b>'+h.ticker+' '+h.period.replace('_',' / ')+
+    '</b> at <span class="big neg">'+h.monte_carlo_bust_pct.toFixed(2)+'%</span>\n<span class="mut">'+
+    r.nonzero_count+' of '+r.total+' records are nonzero. A path metric, not a terminal-equity forecast.</span>')}
+  if(r.found){var x=r.record;return show(x.ticker+' '+x.period.replace('_',' / ')+
+    ': full-window <b class="'+cls(x.total_return_pct)+'">'+fmt(x.total_return_pct,1)+
+    '</b>, OOS <span class="big '+cls(x.oos_return_pct)+'">'+fmt(x.oos_return_pct)+'</span>\n<span class="mut">'+r.note+'</span>')}
+  show(r.message);
+}
+function lookup(){
+  var r=window.HonestBacktestAgent.actions.lookup_backtest({
+    ticker:document.getElementById('ticker').value,
+    period:document.getElementById('period').value});
+  var el=document.getElementById('detail');
+  if(!r.found){el.innerHTML='<p>'+r.message+'</p>';return}
+  var x=r.record;
+  el.innerHTML='<table>'+
+  '<tr><th>Full-window return</th><td class="'+cls(x.total_return_pct)+'">'+fmt(x.total_return_pct)+'</td><th>OOS return (lenient)</th><td class="'+cls(x.oos_return_pct)+'">'+fmt(x.oos_return_pct)+'</td></tr>'+
+  '<tr><th>Trades</th><td>'+x.trades+'</td><th>Win rate</th><td>'+x.win_rate_pct.toFixed(1)+'%</td></tr>'+
+  '<tr><th>Sharpe</th><td>'+x.sharpe.toFixed(2)+'</td><th>Max drawdown</th><td class="neg">'+fmt(x.max_drawdown_pct)+'</td></tr>'+
+  '<tr><th>Monte Carlo bust rate</th><td>'+x.monte_carlo_bust_pct.toFixed(2)+'%</td><th>ML filter</th><td>'+(x.ml_filter_enabled?'on':'off')+'</td></tr></table>';
+}
+window.HonestBacktestAgent.init().then(function(state){
+  var sel=document.getElementById('ticker');
+  [...new Set(state.data.records.map(function(r){return r.ticker}))].forEach(function(t){
+    var o=document.createElement('option');o.textContent=t;o.value=t;sel.appendChild(o)});
+  sel.value='NVDA'; lookup();
+  show('Agent network loaded: '+state.network.agents.length+' agents, '+
+       state.data.records.length+' records. Try a question above.');
+}).catch(function(e){show('Failed to load the agent network: '+e.message)});
+document.querySelectorAll('[data-q]').forEach(function(b){
+  b.addEventListener('click',function(){renderAsk(b.getAttribute('data-q'))})});
+document.getElementById('askBtn').addEventListener('click',function(){
+  renderAsk(document.getElementById('q').value)});
+document.getElementById('lookupBtn').addEventListener('click',lookup);
+</script></body></html>
