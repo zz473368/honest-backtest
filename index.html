@@ -21,9 +21,10 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
 (15 US tickers × 3 windows, data as of 2026-12-08). If the data has no answer, it says so.
 It never predicts prices and never gives buy/sell advice.</p>
 
-<section class="card story"><h2>Why this exists</h2>
-<p>[Story — to be written by the entrant: the problem / the method / the strongest evidence.]</p>
-<p>Nobody can know in advance that a trend must keep going up. 沒人能事先知道趨勢一定向上。</p></section>
+<section class="card"><h2>Why this exists</h2>
+<p>Most backtests tune parameters by hand against history; mine does the opposite — a genetic algorithm evolves the parameters under hard constraints that make cheating parameter sets impossible to evolve.</p>
+<p>Each stock is measured with its own ruler across three independently evolved time scales: all 45 backtests are positive over the full window, 37 of 45 positive out of sample, 2 more at zero (39 of 45 non-negative), and 44 of 45 show zero ruin rate in Monte Carlo stress tests.</p>
+<p>The weaknesses are published in the same material — trend stocks lag, there is no stop-loss, and the out-of-sample split is a generous reading — because nobody can know in advance that a trend will keep rising, so this agent only queries completed backtests and shows the numbers as they are, with no predictions and no buy or sell advice.</p></section>
 
 <section class="card"><h2>Ask the agent</h2>
 <div class="row">
